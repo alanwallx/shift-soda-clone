@@ -5,9 +5,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>JS maze crawler</title>
-    <style>
-        /** {margin: 0; padding: 0;}*/
-    </style>
     <script src="js.js"></script>
 
 </head>
@@ -20,11 +17,20 @@
 <div class="controls">
     <div class="slidecontainer">
         <label for="speedRange">Speed</label>
-        <input type="range" min="10" max="500" value="470" class="slider" id="speedRange" style="width:300px;">
+        <input 
+        type="range" 
+        min="10" 
+        max="500" 
+        value="470" 
+        class="slider" 
+        id="speedRange" 
+        style="width:500px;"
+        >
     </div>
     <button name="restart">Restart</button>
     <button name="stop">Stop</button>
     <button name="comments">Toggle Comments</button>
+    <button id="newDot">New Dot</button>
 
 </div>
 
