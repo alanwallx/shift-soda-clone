@@ -4,13 +4,12 @@ function jsGridThing()
         constructor(x, y, direction) {
             this.x = Math.floor(Math.random() * cols);
             this.y = Math.floor(Math.random() * rows);
-            this.direction = "east";
+            this.direction = directionNames[Math.floor(Math.random() * 8)];
             dots.push(this);
             logConsole("created new dot at " + this.x + "," + this.y);
         }
         // pick a random colour for the dot
-        colours = ["red", "navy", "green", "purple", "orange", "pink"];
-        colour = this.colours[Math.floor(Math.random() * this.colours.length)];
+        colour = colours[Math.floor(Math.random() * colours.length)];
         // colour = "red";
         moveDot()
         {
@@ -57,6 +56,7 @@ function jsGridThing()
     c.width = cols * pixelSize;
     c.height = rows * pixelSize;
     const directionNames = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+    const colours = ["red", "navy", "green", "purple", "orange", "pink"];
     const coordinatesDisplay = document.getElementById("coordinates");
     let direction;
     let sleepTime = 35; // time in ms between each move, can be adjusted with the speed slider
@@ -97,15 +97,16 @@ function jsGridThing()
             return;
         }
         if (gridMode) {
-        // invert colour
-        grid[gridY][gridX] = 1 - grid[gridY][gridX];
+            // paint/erase (set a value), don't toggle
+            grid[gridY][gridX] = isDrawing ? dragPaintValue : (1 - grid[gridY][gridX]); // click still toggles if you ever call draw() without dragging
+            renderGrid();
         } else {
+        // dot mode
             const newDot = new Dot();
             newDot.x = gridX;
             newDot.y = gridY;
-            // renderDot(newDot.x, newDot.y, newDot.colour);
+            renderDot(newDot.x, newDot.y, newDot.colour); // we don't need this here but it makes the dot appear immediately instead of waiting for the next move
         }
-        // renderGrid();
     }
 
     function renderGrid()
@@ -156,35 +157,48 @@ function jsGridThing()
     }
 
     function getNewDirection(x, y, dir){
-        // logConsole("getting new direction, starting with " + dir);
-        const loc = directionNames.indexOf(dir);
-        // logConsole("location of current direction in array: " + loc + " which is " + directionNames[loc]);
-        const directionsToTryNow = [
-            directionNames[loc], // straight ahead
-            directionNames[loc+1] ? directionNames[loc+1] : directionNames[loc-7], // 45 degrees clockwise
-            directionNames[loc-1] ? directionNames[loc-1] : directionNames[loc+7], // 45 degrees anticlockwise
-            directionNames[loc+2] ? directionNames[loc+2] : directionNames[loc-6], // 90 degrees clockwise
-            directionNames[loc-2] ? directionNames[loc-2] : directionNames[loc+6], // 90 degrees anticlockwise
-            directionNames[loc+3] ? directionNames[loc+3] : directionNames[loc-5], // 135 degrees clockwise
-            directionNames[loc+4] ? directionNames[loc+4] : directionNames[loc-4], // 180 degrees
-            directionNames[loc+5] ? directionNames[loc+5] : directionNames[loc-3], // 225 degrees clockwise
-        ]
-        // logConsole("directions to try now: " + directionsToTryNow);
-        for (let i = 0; i < directionsToTryNow.length; i++) {
-            const newDir = directionsToTryNow[i];
-            // logConsole("checking direction: " + newDir);
-            const nextPos = calculateNextPosition(x, y, newDir);
-            if (checkValid(nextPos.x, nextPos.y)) {
-                direction = newDir;
-                // logConsole("direction " + newDir + " is valid, moving there");
-                return { 
-                    x: nextPos.x, 
-                    y: nextPos.y, 
-                    dir: direction 
-                };
-            }
+    const loc = directionNames.indexOf(dir);
+
+    // pick a side bias for THIS step (this is the jitter)
+    const preferClockwise = Math.random() < 0.5;
+
+    // helper for wraparound
+    const at = (offset) => directionNames[(loc + offset + 8) % 8];
+
+    const directionsToTryNow = preferClockwise
+        ? [
+            at(0),  // straight
+            at(1),  // 45 CW
+            at(-1), // 45 CCW
+            at(2),  // 90 CW
+            at(-2), // 90 CCW
+            at(3),  // 135 CW
+            at(-3), // 135 CCW
+            at(4),  // 180
+          ]
+        : [
+            at(0),  // straight
+            at(-1), // 45 CCW
+            at(1),  // 45 CW
+            at(-2), // 90 CCW
+            at(2),  // 90 CW
+            at(-3), // 135 CCW
+            at(3),  // 135 CW
+            at(-4), // 180 (same as +4)
+          ];
+
+    for (let i = 0; i < directionsToTryNow.length; i++) {
+        const newDir = directionsToTryNow[i];
+        const nextPos = calculateNextPosition(x, y, newDir);
+        if (checkValid(nextPos.x, nextPos.y)) {
+            return { x: nextPos.x, y: nextPos.y, dir: newDir };
         }
     }
+
+    // optional: if boxed in, don't move
+    return { x, y, dir };
+}
+
 
     function calculateNextPosition(x, y, dir){
         logConsole("calculating next position from " + x + "," + y + " going " + dir);
@@ -223,7 +237,53 @@ function jsGridThing()
     }
 
     // draw dots:
-    window.addEventListener('click', draw);
+    // window.addEventListener('click', draw); // old style
+    // new style (dragging draws):
+    // drag-to-draw (mouse)
+    let isDrawing = false;
+    let lastPainted = null;
+    let dragPaintValue = 1; // will be set on mousedown
+
+    c.addEventListener('mousedown', (e) => {
+        isDrawing = true;
+        lastPainted = null;
+
+        const cursorPos = getCursorPosition(c, e);
+        const gridX = Math.floor(cursorPos.x / pixelSize);
+        const gridY = Math.floor(cursorPos.y / pixelSize);
+
+        // Decide once: if you start on empty (0), paint walls (1); if you start on wall (1), erase (0)
+        if (gridY >= 0 && gridY < rows && gridX >= 0 && gridX < cols) {
+            dragPaintValue = (grid[gridY][gridX] === 0) ? 1 : 0;
+        }
+        draw(e);
+    });
+
+    c.addEventListener('mousemove', (e) => {
+        if (!isDrawing) return;
+
+        const cursorPos = getCursorPosition(c, e);
+        const gridX = Math.floor(cursorPos.x / pixelSize);
+        const gridY = Math.floor(cursorPos.y / pixelSize);
+
+        const key = gridX + "," + gridY;
+        if (key === lastPainted) return;
+        lastPainted = key;
+
+        draw(e);
+    });
+
+    window.addEventListener('mouseup', () => {
+        isDrawing = false;
+        lastPainted = null;
+    });
+
+    c.addEventListener('mouseleave', () => {
+        isDrawing = false;
+        lastPainted = null;
+    });
+
+        
 
     // restart button:
     const restartButton = document.querySelector('button[name="restart"]');
