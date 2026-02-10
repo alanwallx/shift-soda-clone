@@ -1,4 +1,4 @@
-function jsMazeThing()
+function jsGridThing()
 {
     class Dot {
         constructor(x, y, direction) {
@@ -9,9 +9,9 @@ function jsMazeThing()
             logConsole("created new dot at " + this.x + "," + this.y);
         }
         // pick a random colour for the dot
-        colours = ["blue", "green", "purple", "orange"];
+        colours = ["red", "navy", "green", "purple", "orange", "pink"];
         colour = this.colours[Math.floor(Math.random() * this.colours.length)];
-        colour = "red";
+        // colour = "red";
         moveDot()
         {
             logConsole("inside moveDot, current position: " + this.x + "," + this.y + " direction: " + this.direction);
@@ -25,7 +25,7 @@ function jsMazeThing()
     }
     // set up variables and constants
     let iWantDebug = false;
-    let maze = [
+    let grid = [
         [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
         [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
         [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
@@ -49,11 +49,11 @@ function jsMazeThing()
         [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
         [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
     ]
-    const cols = maze[0].length;
-    const rows = maze.length;
+    const cols = grid[0].length;
+    const rows = grid.length;
     const c = document.getElementById("myCanvas");
     const ctx = c.getContext("2d");
-    const pixelSize = 10;
+    const pixelSize = 14;
     c.width = cols * pixelSize;
     c.height = rows * pixelSize;
     const directionNames = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
@@ -61,18 +61,21 @@ function jsMazeThing()
     let direction;
     let sleepTime = 35; // time in ms between each move, can be adjusted with the speed slider
     let dots = [];
+    let gridMode = true; // grid mode means clicking will change the grid, dot mode means clicking will add a new dot
+
+    //initiate with one dot
     const dot1 = new Dot();
 
 
-    // then render maze
-    renderMaze();
+    // then render grid
+    renderGrid();
 
     run();
 
     async function run() {
         for (let i = 0; i < 10000; i++) { // run it 10000 times
             logConsole("we have " + dots.length + " dots");
-            renderMaze();
+            renderGrid();
             dots.forEach((dot, index) => { // do this for each dot
                 logConsole("moving dot " + index + " at position " + dot.x + "," + dot.y + " going " + dot.direction);
                 dot.moveDot();
@@ -82,35 +85,37 @@ function jsMazeThing()
         }
     }
 
-    function invertColour(event) {
-        // get cursor position // todo move this to new function so we can use it for adding new dots too
-        const rect = c.getBoundingClientRect();
-        let x = event.clientX - rect.left;
-        let y = event.clientY - rect.top;
-        // translate to maze coords
-        let mazeX = Math.floor(x / pixelSize);
-        let mazeY = Math.floor(y / pixelSize);
-        if (mazeX < 0 || mazeX >= cols || mazeY < 0 || mazeY >= rows) {
+    function draw(event) {
+        cursorPos = getCursorPosition(c, event);
+        const x = cursorPos.x;
+        const y = cursorPos.y;
+        // translate to grid coords
+        let gridX = Math.floor(x / pixelSize);
+        let gridY = Math.floor(y / pixelSize);
+        if (gridX < 0 || gridX >= cols || gridY < 0 || gridY >= rows) {
             //out of bounds
             return;
         }
+        if (gridMode) {
         // invert colour
-        if (maze[mazeY][mazeX] === 1) {
-            maze[mazeY][mazeX] = 0;
+        grid[gridY][gridX] = 1 - grid[gridY][gridX];
         } else {
-            maze[mazeY][mazeX] = 1;
+            const newDot = new Dot();
+            newDot.x = gridX;
+            newDot.y = gridY;
+            // renderDot(newDot.x, newDot.y, newDot.colour);
         }
-        renderMaze();
+        // renderGrid();
     }
 
-    function renderMaze()
+    function renderGrid()
     {
         // clear canvas
         ctx.clearRect(0, 0, c.width, c.height);
         ctx.fillStyle = "grey";
-        for (let row = 0; row < maze.length; row++) {
-            for (let col = 0; col < maze[row].length; col++) {
-                if (maze[row][col] === 1) {
+        for (let row = 0; row < grid.length; row++) {
+            for (let col = 0; col < grid[row].length; col++) {
+                if (grid[row][col] === 1) {
                     ctx.fillRect(col * pixelSize, row * pixelSize, pixelSize, pixelSize);
                 }
             }
@@ -133,18 +138,21 @@ function jsMazeThing()
     function checkValid(x, y) {
         // check if next position is valid
         if (x < 0 || x >= cols || y < 0 || y >= rows) {
-            logConsole(x + "," + y + " out of bounds");
+            // logConsole(x + "," + y + " out of bounds");
             return false;
         }
-        if (maze[y][x] === 0) {
-            logConsole(x + "," + y + " valid");
-            // logConsole("location at" + x + ", " + y + " is " + maze[y][x])
+        if (grid[y][x] === 0) {
             return true;
-        } else {
-            logConsole(x + "," + y + " INvalid");
-            // logConsole("location at" + x + ", " + y + " is " + maze[y][x])
-            return false;
-        }
+        } 
+        return false;
+    }
+
+    function getCursorPosition(canvas, event) {
+        // get cursor position
+        const rect = c.getBoundingClientRect();
+        let x = event.clientX - rect.left;
+        let y = event.clientY - rect.top;
+        return {x: x, y: y};
     }
 
     function getNewDirection(x, y, dir){
@@ -215,7 +223,7 @@ function jsMazeThing()
     }
 
     // draw dots:
-    window.addEventListener('click', invertColour);
+    window.addEventListener('click', draw);
 
     // restart button:
     const restartButton = document.querySelector('button[name="restart"]');
@@ -249,19 +257,19 @@ function jsMazeThing()
 
     const newDotButton = document.getElementById("newDot");
     newDotButton.addEventListener('click', function() {
-        // create a new dot and add it to the maze
-        const newDot = new Dot();
-        // newDot.draw();
+        gridMode = !gridMode;
+        newDotButton.textContent = gridMode ? "Switch to Dot Mode" : "Switch to Grid Mode";
+        // const newDot = new Dot();
     });
 
     // debugger
     function logConsole(text){
         if (iWantDebug) console.log(text);
     }
-} // everything wrapped in jsMazeThing
+} // everything wrapped in jsGridThing
 
 window.addEventListener('DOMContentLoaded', function () {
-    jsMazeThing();
+    jsGridThing();
 });
 
     
