@@ -11,11 +11,11 @@ function jsMazeThing()
         // pick a random colour for the dot
         colours = ["blue", "green", "purple", "orange"];
         colour = this.colours[Math.floor(Math.random() * this.colours.length)];
-        moveDot()// maybe we should put the functionality for moving the dot in the dot class? It would be neater and more object oriented
+        colour = "red";
+        moveDot()
         {
             logConsole("inside moveDot, current position: " + this.x + "," + this.y + " direction: " + this.direction);
-            const newDir = getNewDirection(this.x, this.y, this.direction); //todo  we need to update the dot's position and direction based on the current direction and the maze layout
-            // logConsole(newDir);
+            const newDir = getNewDirection(this.x, this.y, this.direction); 
             this.x = newDir.x;
             this.y = newDir.y;
             this.direction = newDir.dir;
@@ -23,9 +23,15 @@ function jsMazeThing()
         }
 
     }
+    // set up variables and constants
     let iWantDebug = false;
     let maze = [
         [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+        [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
         [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
         [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
         [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
@@ -53,7 +59,7 @@ function jsMazeThing()
     const directionNames = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
     const coordinatesDisplay = document.getElementById("coordinates");
     let direction;
-    let sleepTime = 500; // time in ms between each move, can be adjusted with the speed slider
+    let sleepTime = 35; // time in ms between each move, can be adjusted with the speed slider
     let dots = [];
     const dot1 = new Dot();
 
@@ -68,14 +74,8 @@ function jsMazeThing()
             logConsole("we have " + dots.length + " dots");
             renderMaze();
             dots.forEach((dot, index) => { // do this for each dot
-                
                 logConsole("moving dot " + index + " at position " + dot.x + "," + dot.y + " going " + dot.direction);
                 dot.moveDot();
-                // newDir = getNewDirection(dot.x, dot.y, dot.direction); //todo  we need to update the dot's position and direction based on the current direction and the maze layout
-                
-                // console.log(newDir)
-                // renderDot(newDir[dot.x], newDir[dot.y]);
-                // renderDots(dots);
             });
             await sleep(sleepTime);
             iWantDebug && updateSpeedDisplay();
@@ -83,7 +83,7 @@ function jsMazeThing()
     }
 
     function invertColour(event) {
-        // get cursor position
+        // get cursor position // todo move this to new function so we can use it for adding new dots too
         const rect = c.getBoundingClientRect();
         let x = event.clientX - rect.left;
         let y = event.clientY - rect.top;
@@ -95,7 +95,6 @@ function jsMazeThing()
             return;
         }
         // invert colour
-        // logConsole("maze coords: " + mazeX + "," + mazeY);
         if (maze[mazeY][mazeX] === 1) {
             maze[mazeY][mazeX] = 0;
         } else {
@@ -122,23 +121,21 @@ function jsMazeThing()
         return new Promise(resolve => setTimeout(resolve, ms));
     }
 
-    function resetPosition(dot)
+    function renderDot(x, y, colour = "red")
     {
-        dot.x = 2;
-        dot.y = 2;
-        dot.direction = 'east';
-    }
-    function renderDot(posX, posY, colour = "red")
-    {
-        logConsole("inside renderDot, rendering dot at " + posX + "," + posY);
+        logConsole("inside renderDot, rendering dot at " + x + "," + y);
         ctx.fillStyle = colour;
-        ctx.fillRect(posX * pixelSize, posY * pixelSize, pixelSize, pixelSize);
-        iWantDebug && (coordinatesDisplay.textContent = posX + ", " + posY);
+        ctx.fillRect(x * pixelSize, y * pixelSize, pixelSize, pixelSize);
+        iWantDebug && (coordinatesDisplay.textContent = x + ", " + y);
     }
 
 
     function checkValid(x, y) {
         // check if next position is valid
+        if (x < 0 || x >= cols || y < 0 || y >= rows) {
+            logConsole(x + "," + y + " out of bounds");
+            return false;
+        }
         if (maze[y][x] === 0) {
             logConsole(x + "," + y + " valid");
             // logConsole("location at" + x + ", " + y + " is " + maze[y][x])
@@ -151,10 +148,9 @@ function jsMazeThing()
     }
 
     function getNewDirection(x, y, dir){
-        logConsole("getting new direction, starting with " + dir);
+        // logConsole("getting new direction, starting with " + dir);
         const loc = directionNames.indexOf(dir);
-        logConsole("location of current direction in array: " + loc + " which is " + directionNames[loc]);
-        // const directionNames = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
+        // logConsole("location of current direction in array: " + loc + " which is " + directionNames[loc]);
         const directionsToTryNow = [
             directionNames[loc], // straight ahead
             directionNames[loc+1] ? directionNames[loc+1] : directionNames[loc-7], // 45 degrees clockwise
@@ -168,14 +164,16 @@ function jsMazeThing()
         // logConsole("directions to try now: " + directionsToTryNow);
         for (let i = 0; i < directionsToTryNow.length; i++) {
             const newDir = directionsToTryNow[i];
-            logConsole("checking direction: " + newDir);
+            // logConsole("checking direction: " + newDir);
             const nextPos = calculateNextPosition(x, y, newDir);
-            if (checkValid(nextPos[0], nextPos[1])) {
-                posX=nextPos[0];
-                posY=nextPos[1];
+            if (checkValid(nextPos.x, nextPos.y)) {
                 direction = newDir;
-                logConsole("direction " + newDir + " is valid, moving there");
-                return { x: posX, y: posY, dir: direction };
+                // logConsole("direction " + newDir + " is valid, moving there");
+                return { 
+                    x: nextPos.x, 
+                    y: nextPos.y, 
+                    dir: direction 
+                };
             }
         }
     }
@@ -183,7 +181,7 @@ function jsMazeThing()
     function calculateNextPosition(x, y, dir){
         logConsole("calculating next position from " + x + "," + y + " going " + dir);
         switch (dir) {
-            case 'east': // if we are going east, we increment X
+            case 'east':
                 x++;
                 break;
             case 'south':
@@ -212,18 +210,18 @@ function jsMazeThing()
                 y--;
                 break;
         }
-        logConsole("will be: " + x + "," + y);
-        return [x, y];
+        // logConsole("will be: " + x + "," + y);
+        return {x: x, y: y};
     }
 
     // draw dots:
     window.addEventListener('click', invertColour);
 
-        // restart button:
+    // restart button:
     const restartButton = document.querySelector('button[name="restart"]');
     restartButton.addEventListener('click', function() {
-        // resetPosition();
         run();
+        sleepTime = 35; 
     });
 
     // stop button:
