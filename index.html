@@ -6,13 +6,79 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>JS maze crawler</title>
     <script src="js.js"></script>
+    <style>
+        button.newDot {
+            margin-top: 10px;
+        }
+        div#toggle {
+            width:500px;
+            display:flex;
+            justify-content: center;
+            align-items: center;
+            font-family: sans-serif;
+        }
+        div#toggle .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
 
+        div#toggle .switch input {display:none;}
+        div#toggle label {margin: 0 20px;}
+
+        div#toggle .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: grey;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+        div#toggle .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+        div#toggle input:checked + .slider {
+        background-color: #2196F3;
+        }
+
+        div#toggle input:focus + .slider {
+            box-shadow: 0 0 1px #2196F3;
+        }
+
+        div#toggle input:checked + .slider:before {
+            -webkit-transform: translateX(26px);
+            -ms-transform: translateX(26px);
+            transform: translateX(26px);
+        }
+    </style>
 </head>
 <body>
 
 <canvas id="myCanvas" style="border:1px solid #333;">
 </canvas>
 <h1 id="coordinates"></h1>
+<div id="toggle">
+    Draw walls
+    <label class="switch">
+        <input type="checkbox" id="wallToggle">
+        <span class="slider"></span>    
+    </label>
+    Drop dots
+</div>
 <h2 id="speed"></h2>
 <div class="controls">
     <div class="slidecontainer">
@@ -27,12 +93,16 @@
         style="width:500px;"
         >
     </div>
+    <br />
     <button name="restart">Restart</button>
     <button name="stop">Stop</button>
     <button name="comments">Toggle Comments</button>
-    <button id="newDot" class="hi">Switch to Dot Mode</button>
-
+    <button id="export">Export Grid</button>
+    <button id="grid-change">Try a pre-made grid</button>
 </div>
-
+<pre>
+<div id="grid">
+</div>
+</pre>
 </body>
 </html>
